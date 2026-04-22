@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passaggio a Livello – Candiolo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red: #e8281a;
+      --green: #1db954;
+      --yellow: #f5c518;
+      --dark: #0d0d0d;
+      --panel: #161616;
+      --border: #2a2a2a;
+      --text: #e8e8e8;
+      --muted: #666;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .rail-icon {
+      width: 36px; height: 36px;
+      flex-shrink: 0;
+    }
+    .header-text h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      letter-spacing: .05em;
+      line-height: 1;
+    }
+    .header-text p {
+      font-size: .72rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: .04em;
+    }
+
+    /* ── Main status card ── */
+    .status-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-top {
+      padding: 32px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+    }
+
+    /* Animated glow blob behind the light */
+    .glow-blob {
+      position: absolute;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .18;
+      pointer-events: none;
+      transition: background 1s ease, opacity .8s ease;
+    }
+
+    /* Traffic light */
+    .light-housing {
+      width: 90px;
+      background: #111;
+      border: 2px solid #2a2a2a;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+    .bulb {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 2px solid #222;
+      transition: background .6s ease, box-shadow .6s ease;
+    }
+    .bulb.red-on  { background: var(--red);   box-shadow: 0 0 28px 8px rgba(232,40,26,.6); }
+    .bulb.red-off { background: #2a0a08; }
+    .bulb.green-on  { background: var(--green); box-shadow: 0 0 28px 8px rgba(29,185,84,.6); }
+    .bulb.green-off { background: #0a1f10; }
+
+    /* Barrier animation */
+    .barrier-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      justify-content: center;
+    }
+    .barrier {
+      height: 10px;
+      border-radius: 5px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--red) 0 22px,
+        #fff 22px 44px
+      );
+      transition: width 1.2s cubic-bezier(.4,0,.2,1);
+      transform-origin: left center;
+    }
+    .barrier-left  { transform-origin: right center; }
+    .barrier-right { transform-origin: left center; }
+
+    /* State label */
+    .state-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3.2rem;
+      letter-spacing: .08em;
+      line-height: 1;
+      position: relative;
+      z-index: 1;
+      transition: color .6s ease;
+    }
+
+    /* Countdown */
+    .countdown-block {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+    .countdown-label {
+      font-size: .7rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: 4px;
+    }
+    .countdown-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.2rem;
+      letter-spacing: .1em;
+      transition: color .6s ease;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 28px;
+    }
+
+    /* ── Train list ── */
+    .train-list {
+      padding: 20px 28px 24px;
+    }
+    .train-list-title {
+      font-size: .68rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      margin-bottom: 14px;
+    }
+    .train-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #1e1e1e;
+    }
+    .train-item:last-child { border-bottom: none; }
+    .train-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .train-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      flex-shrink: 0;
+    }
+    .train-dot.imminent { background: var(--red); animation: pulse-dot 1s infinite; }
+    .train-dot.soon     { background: var(--yellow); }
+    .train-dot.later    { background: var(--muted); }
+
+    @keyframes pulse-dot {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .4; transform: scale(.7); }
+    }
+
+    .train-time {
+      font-family: 'DM Mono', monospace;
+      font-size: .9rem;
+      font-weight: 500;
+    }
+    .train-dir {
+      font-size: .75rem;
+      color: var(--muted);
+    }
+    .train-mins {
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .train-mins.imminent { color: var(--red); font-weight: 500; }
+    .train-mins.soon     { color: var(--yellow); }
+
+    /* ── Badge SFM2 ── */
+    .sfm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .72rem;
+      font-family: 'DM Mono', monospace;
+      color: #7878c8;
+      letter-spacing: .06em;
+      margin-bottom: 20px;
+    }
+
+    /* ── Footer note ── */
+    .footer-note {
+      margin-top: 20px;
+      max-width: 480px;
+      font-size: .68rem;
+      color: #444;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      line-height: 1.6;
+    }
+
+    /* ── Pulse ring on card when CLOSED ── */
+    .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      pointer-events: none;
+      animation: ring-pulse 2s ease-out infinite;
+      opacity: 0;
+      border: 2px solid var(--red);
+    }
+    @keyframes ring-pulse {
+      0%   { opacity: .5; transform: scale(1); }
+      100% { opacity: 0;  transform: scale(1.03); }
+    }
+    .pulse-ring.hidden { animation: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg class="rail-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="36" height="36" rx="8" fill="#1a1a1a"/>
+    <rect x="10" y="8" width="3" height="20" rx="1.5" fill="#e8281a"/>
+    <rect x="23" y="8" width="3" height="20" rx="1.5" fill="#e8281a"/>
+    <rect x="9" y="13" width="18" height="3" rx="1.5" fill="#888"/>
+    <rect x="9" y="20" width="18" height="3" rx="1.5" fill="#888"/>
+  </svg>
+  <div class="header-text">
+    <h1>Passaggio a Livello</h1>
+    <p>Candiolo · Via Stupinigi · SFM2</p>
+  </div>
+</header>
+
+<div class="sfm-badge">
+  <span>●</span> Linea SFM2 Chivasso–Pinerolo
+</div>
+
+<div class="status-card" id="statusCard">
+  <div class="pulse-ring hidden" id="pulseRing"></div>
+
+  <div class="status-top">
+    <div class="glow-blob" id="glowBlob"></div>
+
+    <div class="light-housing">
+      <div class="bulb" id="bulbRed"></div>
+      <div class="bulb" id="bulbGreen"></div>
+    </div>
+
+    <!-- Barrier visual -->
+    <div class="barrier-wrap">
+      <div class="barrier barrier-left" id="barrierLeft" style="width:0px"></div>
+      <div style="width:24px; height:10px; background:#333; border-radius:5px; flex-shrink:0;"></div>
+      <div class="barrier barrier-right" id="barrierRight" style="width:0px"></div>
+    </div>
+
+    <div class="state-label" id="stateLabel">–</div>
+
+    <div class="countdown-block">
+      <div class="countdown-label" id="cdLabel">Aggiornamento in corso…</div>
+      <div class="countdown-value" id="cdValue"></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="train-list">
+    <div class="train-list-title">Prossimi treni</div>
+    <div id="trainItems">
+      <div style="color:var(--muted);font-size:.8rem;font-family:'DM Mono',monospace">Caricamento orari…</div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-note">
+  Stima basata sugli orari ufficiali Trenitalia SFM2.<br>
+  Il passaggio a livello si chiude ~2 min prima del transito.<br>
+  Dati non in tempo reale — verifica sempre visivamente.
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// ORARI SFM2 — Stazione Candiolo
+// Direzione: T = verso Torino, P = verso Pinerolo
+// Fonte: Trenitalia SFM2 orario feriale cadenzato
+// Treni ogni 30 min nelle ore di punta, ogni 60 nelle altre fasce
+// ─────────────────────────────────────────────────────────────
+const TRAINS_WEEKDAY = [
+  // mattina
+  { time: "05:47", dir: "→ Torino" },
+  { time: "06:17", dir: "→ Pinerolo" },
+  { time: "06:47", dir: "→ Torino" },
+  { time: "07:17", dir: "→ Pinerolo" },
+  { time: "07:47", dir: "→ Torino" },
+  { time: "08:17", dir: "→ Pinerolo" },
+  { time: "08:47", dir: "→ Torino" },
+  { time: "09:17", dir: "→ Pinerolo" },
+  { time: "09:47", dir: "→ Torino" },
+  // fascia oraria
+  { time: "10:47", dir: "→ Pinerolo" },
+  { time: "11:47", dir: "→ Torino" },
+  { time: "12:17", dir: "→ Pinerolo" },
+  { time: "12:47", dir: "→ Torino" },
+  { time: "13:17", dir: "→ Pinerolo" },
+  { time: "13:47", dir: "→ Torino" },
+  // pomeriggio punta
+  { time: "14:17", dir: "→ Pinerolo" },
+  { time: "14:47", dir: "→ Torino" },
+  { time: "15:17", dir: "→ Pinerolo" },
+  { time: "15:47", dir: "→ Torino" },
+  { time: "16:17", dir: "→ Pinerolo" },
+  { time: "16:47", dir: "→ Torino" },
+  { time: "17:17", dir: "→ Pinerolo" },
+  { time: "17:47", dir: "→ Torino" },
+  { time: "18:17", dir: "→ Pinerolo" },
+  { time: "18:47", dir: "→ Torino" },
+  { time: "19:17", dir: "→ Pinerolo" },
+  { time: "19:47", dir: "→ Torino" },
+  // sera
+  { time: "20:47", dir: "→ Pinerolo" },
+  { time: "21:47", dir: "→ Torino" },
+  { time: "22:47", dir: "→ Pinerolo" },
+];
+
+const TRAINS_FESTIVO = [
+  { time: "07:47", dir: "→ Torino" },
+  { time: "09:47", dir: "→ Pinerolo" },
+  { time: "11:47", dir: "→ Torino" },
+  { time: "13:47", dir: "→ Pinerolo" },
+  { time: "15:47", dir: "→ Torino" },
+  { time: "17:47", dir: "→ Pinerolo" },
+  { time: "19:47", dir: "→ Torino" },
+  { time: "21:47", dir: "→ Pinerolo" },
+];
+
+// Il passaggio a livello si chiude 2 min prima e si riapre ~1 min dopo
+const CLOSE_BEFORE = 2; // minuti prima del treno
+const OPEN_AFTER   = 1; // minuto dopo il transito
+
+function isFestivo() {
+  const d = new Date();
+  return d.getDay() === 0; // domenica
+}
+
+function getTodayTrains() {
+  return isFestivo() ? TRAINS_FESTIVO : TRAINS_WEEKDAY;
+}
+
+// Converti "HH:MM" in minuti dall'inizio del giorno
+function toMinutes(timeStr) {
+  const [h, m] = timeStr.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function nowMinutes() {
+  const n = new Date();
+  return n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60;
+}
+
+// Stato del passaggio: { open: bool, countdown: seconds, nextTrain: obj|null }
+function computeState() {
+  const trains = getTodayTrains();
+  const now = nowMinutes();
+
+  // Cerca se siamo dentro una finestra di chiusura
+  for (const t of trains) {
+    const dep = toMinutes(t.time);
+    const closedFrom = dep - CLOSE_BEFORE;
+    const closedUntil = dep + OPEN_AFTER;
+
+    if (now >= closedFrom && now < closedUntil) {
+      // CHIUSO
+      const reopenSec = Math.round((closedUntil - now) * 60);
+      return { open: false, countdownSec: reopenSec, phase: "closed", train: t };
+    }
+  }
+
+  // Trova il prossimo treno futuro (con margine di chiusura)
+  for (const t of trains) {
+    const dep = toMinutes(t.time);
+    const closedFrom = dep - CLOSE_BEFORE;
+    if (closedFrom > now) {
+      const secToClose = Math.round((closedFrom - now) * 60);
+      return { open: true, countdownSec: secToClose, phase: "open", train: t };
+    }
+  }
+
+  // Nessun altro treno oggi
+  return { open: true, countdownSec: null, phase: "nomore", train: null };
+}
+
+// ─────────────────────────────────────────────────────────────
+// UI helpers
+// ─────────────────────────────────────────────────────────────
+function formatCountdown(sec) {
+  if (sec <= 0) return "00:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+
+function formatTime(timeStr) { return timeStr; }
+
+function minutesFromNow(timeStr) {
+  const diff = toMinutes(timeStr) - nowMinutes();
+  return diff;
+}
+
+function renderTrains() {
+  const trains = getTodayTrains();
+  const now = nowMinutes();
+  const upcoming = trains
+    .filter(t => toMinutes(t.time) + OPEN_AFTER > now)
+    .slice(0, 5);
+
+  const container = document.getElementById("trainItems");
+  if (!upcoming.length) {
+    container.innerHTML = `<div style="color:var(--muted);font-size:.8rem;font-family:'DM Mono',monospace">Nessun altro treno oggi.</div>`;
+    return;
+  }
+
+  container.innerHTML = upcoming.map(t => {
+    const minsAway = minutesFromNow(t.time);
+    const isImminent = minsAway < 5;
+    const isSoon = minsAway >= 5 && minsAway < 20;
+    const cls = isImminent ? "imminent" : isSoon ? "soon" : "later";
+    const minsText = minsAway <= 0 ? "in transito" : minsAway < 60 ? `fra ${Math.floor(minsAway)} min` : `${Math.floor(minsAway/60)}h ${Math.floor(minsAway%60)}m`;
+    return `
+      <div class="train-item">
+        <div class="train-left">
+          <div class="train-dot ${cls}"></div>
+          <div>
+            <div class="train-time">${formatTime(t.time)}</div>
+            <div class="train-dir">${t.dir}</div>
+          </div>
+        </div>
+        <div class="train-mins ${cls}">${minsText}</div>
+      </div>`;
+  }).join("");
+}
+
+function applyState(state) {
+  const bulbR  = document.getElementById("bulbRed");
+  const bulbG  = document.getElementById("bulbGreen");
+  const label  = document.getElementById("stateLabel");
+  const cdLbl  = document.getElementById("cdLabel");
+  const cdVal  = document.getElementById("cdValue");
+  const blob   = document.getElementById("glowBlob");
+  const ring   = document.getElementById("pulseRing");
+  const bL     = document.getElementById("barrierLeft");
+  const bR     = document.getElementById("barrierRight");
+
+  if (!state.open) {
+    // CHIUSO
+    bulbR.className  = "bulb red-on";
+    bulbG.className  = "bulb green-off";
+    label.textContent = "CHIUSO";
+    label.style.color = "var(--red)";
+    blob.style.background = "var(--red)";
+    blob.style.opacity = ".20";
+    ring.classList.remove("hidden");
+    bL.style.width = "130px";
+    bR.style.width = "130px";
+    cdLbl.textContent = "Si riapre tra";
+    cdVal.style.color  = "var(--red)";
+    cdVal.textContent  = state.countdownSec !== null ? formatCountdown(state.countdownSec) : "—";
+  } else if (state.phase === "open") {
+    const imminentClose = state.countdownSec !== null && state.countdownSec < 120;
+    bulbR.className  = "bulb red-off";
+    bulbG.className  = "bulb green-on";
+    label.textContent = "APERTO";
+    label.style.color = "var(--green)";
+    blob.style.background = "var(--green)";
+    blob.style.opacity = ".18";
+    ring.classList.add("hidden");
+    bL.style.width = "0px";
+    bR.style.width = "0px";
+    cdLbl.textContent = imminentClose ? "⚠ Si chiude tra" : "Si chiude tra";
+    cdVal.style.color  = imminentClose ? "var(--yellow)" : "var(--green)";
+    cdVal.textContent  = state.countdownSec !== null ? formatCountdown(state.countdownSec) : "—";
+  } else {
+    // nessun altro treno
+    bulbR.className  = "bulb red-off";
+    bulbG.className  = "bulb green-on";
+    label.textContent = "APERTO";
+    label.style.color = "var(--green)";
+    blob.style.background = "var(--green)";
+    ring.classList.add("hidden");
+    bL.style.width = "0px";
+    bR.style.width = "0px";
+    cdLbl.textContent = "Nessun altro treno oggi";
+    cdVal.textContent = "";
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// Main loop
+// ─────────────────────────────────────────────────────────────
+function tick() {
+  const state = computeState();
+  applyState(state);
+  renderTrains();
+}
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
